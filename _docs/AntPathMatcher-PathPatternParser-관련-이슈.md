@@ -57,6 +57,19 @@
 - 원인2: 없는 경로에 대해 정적 리소스 핸들러(`/**`) ResourceHttpRequestHandler가 받아서 처리되지 않고 Security 필터가 규칙 검사를 필터 단에서 수행
     - 그 결과 ResourceHttpRequestHandler 는 도달하지 못하고 PatternParseException 예외 발생
 
+```
+레거시 환경 실제 이슈
+- AntPathMatcher, PathPatternParser 혼용
+- **AntPathMatcher 는** /** 이중 사용을 허용, PathPatternParser 는 이중 /** 사용시 예외
+- controller 매핑에는 AntPathMatcher을 사용하고, default-servlet 매핑은 PathPatternParser(springboot default) 사용
+  - springboot3 전환시 AntPathMatcher 를 유지해야 하는 이유 때문에 controller 매핑시 AntPathMatcher 사용한 것으로 추정
+  - default-servlet 매핑까지 AntPathMatcher 가 사용되도록 했어야 함.
+  - 결론적으로는 PathPatternParser 로 통일하는 것이 가장 좋음
+- 즉, 매핑이 없는 url 은 default-servlet으로 매핑됐고 PathPatternParser 가 패턴을 해석
+  - PathPatternParser 는 이중 /** 대상 PatternParseException 예외를 응답
+- 매핑없는 url은 default-servlet으로 매핑되어 PathPatternParser 로 `/**/some-url/**` 를 해석하다가 에러**
+```
+
 ## 버전별 비교
 
 | 항목 | Spring 5 (Boot 2) | Spring 6 (Boot 3, 현재) | Spring 7 (Boot 4) |
