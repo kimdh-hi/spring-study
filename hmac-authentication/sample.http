@@ -1,0 +1,26 @@
+###
+< {%
+  const clientId = "order-service";
+  const secret = "b3JkZXItc2VydmljZS1zaGFyZWQtc2VjcmV0LWtleQ==";
+  const url = request.url.tryGetSubstituted().replace(/^https?:\/\/[^/]+/, "");
+  const [path, query = ""] = url.split("?");
+  const canonicalQuery = query.split("&").filter(it => it.length > 0).sort().join("&");
+  const timestamp = Math.floor(Date.now() / 1000).toString();
+  const nonce = $random.uuid;
+  const bodyHash = crypto.sha256().updateWithText(request.body.tryGetSubstituted()).digest().toHex();
+  const canonicalRequest = [request.method.toUpperCase(), path, canonicalQuery, timestamp, nonce, bodyHash].join("\n");
+  const signature = crypto.hmac.sha256().withTextSecret(secret).updateWithText(canonicalRequest).digest().toBase64();
+  request.variables.set("hmacAuthorization",
+    `HMAC-SHA256 clientId="${clientId}", timestamp="${timestamp}", nonce="${nonce}", signature="${signature}"`);
+%}
+POST http://localhost:8080/api/orders
+Content-Type: application/json
+Authorization: {{hmacAuthorization}}
+
+{"productCode":"P-100","quantity":2}
+
+###
+POST http://localhost:8080/api/orders
+Content-Type: application/json
+
+{"productCode":"P-100","quantity":2}

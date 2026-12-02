@@ -1,0 +1,11 @@
+spring:
+  application:
+    name: hmac-authentication
+  threads:
+    virtual:
+      enabled: true
+
+hmac:
+  allowed-clock-skew: 5m
+  clients:
+    order-service: b3JkZXItc2VydmljZS1zaGFyZWQtc2VjcmV0LWtleQ==
