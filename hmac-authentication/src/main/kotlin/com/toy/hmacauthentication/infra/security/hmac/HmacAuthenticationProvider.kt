@@ -1,4 +1,4 @@
-package com.toy.hmacauthentication.infra.security
+package com.toy.hmacauthentication.infra.security.hmac
 
 import com.toy.hmacauthentication.common.hmac.HmacSignature
 import com.toy.hmacauthentication.infra.config.HmacProperties

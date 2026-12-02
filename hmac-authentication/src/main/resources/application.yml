@@ -8,4 +8,8 @@ spring:
 hmac:
   allowed-clock-skew: 5m
   clients:
-    order-service: b3JkZXItc2VydmljZS1zaGFyZWQtc2VjcmV0LWtleQ==
+    service-a: c2VydmljZS1hLXNoYXJlZC1zZWNyZXQta2V5
+    service-b: c2VydmljZS1iLXNoYXJlZC1zZWNyZXQta2V5
+
+jwt:
+  secret: local-jwt-hs256-secret-key-must-be-at-least-32-bytes

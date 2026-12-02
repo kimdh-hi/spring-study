@@ -1,4 +1,4 @@
-package com.toy.hmacauthentication.infra.security
+package com.toy.hmacauthentication.infra.security.hmac
 
 import jakarta.servlet.ReadListener
 import jakarta.servlet.ServletInputStream

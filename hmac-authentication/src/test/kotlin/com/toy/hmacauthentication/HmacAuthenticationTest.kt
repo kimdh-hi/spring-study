@@ -25,15 +25,15 @@ class HmacAuthenticationTest {
 
   @Test
   fun `signed request is authenticated`() {
-    val response = postTest(signedRestClient(CLIENT_ID, SECRET), BODY)
+    val response = postTo(signedRestClient(CLIENT_ID, SECRET), BODY)
 
     assertEquals(HttpStatus.OK, response.statusCode)
-    assertEquals("test", response.body)
+    assertEquals("service-a", response.body)
   }
 
   @Test
   fun `request without signature is rejected`() {
-    val response = postTest(restClient(), BODY)
+    val response = postTo(restClient(), BODY)
 
     assertEquals(HttpStatus.UNAUTHORIZED, response.statusCode)
     assertEquals(HmacSignature.SCHEME, response.headers.getFirst(HttpHeaders.WWW_AUTHENTICATE))
@@ -41,21 +41,21 @@ class HmacAuthenticationTest {
 
   @Test
   fun `request signed with wrong secret is rejected`() {
-    val response = postTest(signedRestClient(CLIENT_ID, "wrong-secret"), BODY)
+    val response = postTo(signedRestClient(CLIENT_ID, "wrong-secret"), BODY)
 
     assertEquals(HttpStatus.UNAUTHORIZED, response.statusCode)
   }
 
   @Test
   fun `request from unknown client is rejected`() {
-    assertEquals(HttpStatus.UNAUTHORIZED, postTest(signedRestClient("unknown-service", SECRET), BODY).statusCode)
+    assertEquals(HttpStatus.UNAUTHORIZED, postTo(signedRestClient("unknown-service", SECRET), BODY).statusCode)
   }
 
   @Test
   fun `request with tampered body is rejected`() {
     val authorization = authorizationFor(BODY)
 
-    val response = postTest(restClient(), """{"productCode":"P-100","quantity":999}""", authorization)
+    val response = postTo(restClient(), """{"productCode":"P-100","quantity":999}""", authorization)
 
     assertEquals(HttpStatus.UNAUTHORIZED, response.statusCode)
   }
@@ -64,20 +64,54 @@ class HmacAuthenticationTest {
   fun `request with expired timestamp is rejected`() {
     val pastClock = Clock.offset(Clock.systemUTC(), Duration.ofMinutes(-10))
 
-    val response = postTest(signedRestClient(CLIENT_ID, SECRET, pastClock), BODY)
+    val response = postTo(signedRestClient(CLIENT_ID, SECRET, pastClock), BODY)
+
+    assertEquals(HttpStatus.UNAUTHORIZED, response.statusCode)
+  }
+
+  @Test
+  fun `service-b is forbidden from service-a api`() {
+    val response = postTo(signedRestClient(SERVICE_B_CLIENT_ID, SERVICE_B_SECRET), BODY)
+
+    assertEquals(HttpStatus.FORBIDDEN, response.statusCode)
+  }
+
+  @Test
+  fun `service-b can access service-b api`() {
+    val response = postTo(signedRestClient(SERVICE_B_CLIENT_ID, SERVICE_B_SECRET), BODY, path = SERVICE_B_PATH)
+
+    assertEquals(HttpStatus.OK, response.statusCode)
+    assertEquals("service-b", response.body)
+  }
+
+  @Test
+  fun `service-a is forbidden from service-b api`() {
+    val response = postTo(signedRestClient(CLIENT_ID, SECRET), BODY, path = SERVICE_B_PATH)
+
+    assertEquals(HttpStatus.FORBIDDEN, response.statusCode)
+  }
+
+  @Test
+  fun `service-b signature with service-a client id is rejected`() {
+    val response = postTo(signedRestClient(CLIENT_ID, SERVICE_B_SECRET), BODY, path = SERVICE_B_PATH)
 
     assertEquals(HttpStatus.UNAUTHORIZED, response.statusCode)
   }
 
   private fun authorizationFor(body: String): String {
     val timestamp = Instant.now().epochSecond
-    val canonicalRequest = HmacSignature.canonicalRequest("POST", TEST_PATH, null, timestamp, body.toByteArray())
+    val canonicalRequest = HmacSignature.canonicalRequest("POST", SERVICE_A_PATH, null, timestamp, body.toByteArray())
     return HmacAuthorization(CLIENT_ID, timestamp, HmacSignature.sign(SECRET, canonicalRequest)).toHeaderValue()
   }
 
-  private fun postTest(restClient: RestClient, body: String, authorization: String? = null): ResponseEntity<String> =
+  private fun postTo(
+    restClient: RestClient,
+    body: String,
+    authorization: String? = null,
+    path: String = SERVICE_A_PATH,
+  ): ResponseEntity<String> =
     restClient.post()
-      .uri(TEST_PATH)
+      .uri(path)
       .contentType(MediaType.APPLICATION_JSON)
       .headers { headers -> authorization?.let { headers.set(HttpHeaders.AUTHORIZATION, it) } }
       .body(body)
@@ -95,9 +129,12 @@ class HmacAuthenticationTest {
       .defaultStatusHandler({ true }) { _, _ -> }
 
   companion object {
-    private const val CLIENT_ID = "order-service"
-    private const val SECRET = "b3JkZXItc2VydmljZS1zaGFyZWQtc2VjcmV0LWtleQ=="
-    private const val TEST_PATH = "/api/test"
+    private const val CLIENT_ID = "service-a"
+    private const val SECRET = "c2VydmljZS1hLXNoYXJlZC1zZWNyZXQta2V5"
+    private const val SERVICE_B_CLIENT_ID = "service-b"
+    private const val SERVICE_B_SECRET = "c2VydmljZS1iLXNoYXJlZC1zZWNyZXQta2V5"
+    private const val SERVICE_A_PATH = "/internal/service-a"
+    private const val SERVICE_B_PATH = "/internal/service-b"
     private const val BODY = """{"productCode":"P-100","quantity":2}"""
   }
 }

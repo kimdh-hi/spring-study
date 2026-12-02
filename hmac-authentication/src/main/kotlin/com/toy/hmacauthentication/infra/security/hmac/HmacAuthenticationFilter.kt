@@ -1,4 +1,4 @@
-package com.toy.hmacauthentication.infra.security
+package com.toy.hmacauthentication.infra.security.hmac
 
 import com.toy.hmacauthentication.common.hmac.HmacAuthorization
 import jakarta.servlet.FilterChain
@@ -28,7 +28,7 @@ class HmacAuthenticationFilter(
      * POST /api/test HTTP/1.1
      * Host: localhost:8080
      * Content-Type: application/json
-     * Authorization: HMAC-SHA256 clientId="order-service", timestamp="1796198400", signature="e7aiMYXakk0MLjoV9xw2sV9et6djnVe808pg9Q7m20U="
+     * Authorization: HMAC-SHA256 clientId="service-a", timestamp="1796198400", signature="e7aiMYXakk0MLjoV9xw2sV9et6djnVe808pg9Q7m20U="
      */
     val header = request.getHeader(HttpHeaders.AUTHORIZATION)
     if (header == null) {
