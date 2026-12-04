@@ -1,0 +1,12 @@
+### 회원가입
+POST http://localhost:8080/members/sign-up
+Content-Type: application/json
+
+{
+  "username": "user1",
+  "password": "password1234"
+}
+
+### 내 정보 (HTTP Basic)
+GET http://localhost:8080/members/me
+Authorization: Basic user1 password1234

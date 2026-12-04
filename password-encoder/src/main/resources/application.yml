@@ -1,0 +1,30 @@
+spring:
+  application:
+    name: password-encoder
+  datasource:
+    url: jdbc:h2:mem:password-encoder
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+
+password-encoder:
+  id-for-encode: argon2
+  bcrypt:
+    strength: 12
+  argon2:
+    salt-length: 16
+    hash-length: 32
+    parallelism: 1
+    memory: 19456
+    iterations: 2
+  scrypt:
+    cpu-cost: 65536
+    memory-cost: 8
+    parallelization: 1
+    key-length: 32
+    salt-length: 16
+  pbkdf2:
+    secret: ""
+    salt-length: 16
+    iterations: 600000
+    algorithm: PBKDF2WithHmacSHA256
