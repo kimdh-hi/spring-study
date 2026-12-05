@@ -6,11 +6,14 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.security.crypto.password.Pbkdf2PasswordEncoder
 import org.springframework.security.crypto.scrypt.SCryptPasswordEncoder
+import java.lang.management.ManagementFactory
 import kotlin.system.measureNanoTime
 
 class PasswordEncoderBenchmarkTest {
 
   private val rawPassword = "password1234!"
+
+  private val threadMXBean = ManagementFactory.getThreadMXBean() as com.sun.management.ThreadMXBean
 
   @Test
   fun `bcrypt cost 별 해시 소요 시간`() {
@@ -39,7 +42,9 @@ class PasswordEncoderBenchmarkTest {
   private fun benchmark(name: String, passwordEncoder: PasswordEncoder) {
     passwordEncoder.encode(rawPassword)
     val repeat = 3
+    val allocatedBytesBefore = threadMXBean.currentThreadAllocatedBytes
     val nanos = (1..repeat).sumOf { measureNanoTime { passwordEncoder.encode(rawPassword) } }
-    println("%-28s %8.1f ms".format(name, nanos / repeat / 1_000_000.0))
+    val allocatedBytes = threadMXBean.currentThreadAllocatedBytes - allocatedBytesBefore
+    println("%-28s %8.1f ms %10.1f KiB".format(name, nanos / repeat / 1_000_000.0, allocatedBytes / repeat / 1024.0))
   }
 }

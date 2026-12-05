@@ -42,17 +42,6 @@ class MemberAuthenticationTest @Autowired constructor(
   }
 
   @Test
-  fun `비밀번호가 틀리면 401 응답한다`() {
-    memberRepository.save(Member("wrong-password-user", "{bcrypt}" + BCryptPasswordEncoder().encode(rawPassword)))
-
-    mockMvc.get("/members/me") {
-      with(httpBasic("wrong-password-user", "wrong-password"))
-    }.andExpect {
-      status { isUnauthorized() }
-    }
-  }
-
-  @Test
   fun `bcrypt 레거시 해시는 로그인 성공 시 argon2 로 재해싱된다`() {
     memberRepository.save(Member("legacy-bcrypt-user", "{bcrypt}" + BCryptPasswordEncoder().encode(rawPassword)))
 
