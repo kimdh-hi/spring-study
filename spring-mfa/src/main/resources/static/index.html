@@ -49,7 +49,6 @@
       <span>nextStep: <b id="next-step">-</b></span>
     </div>
     <div class="row" style="margin-top:8px">
-      <input id="label" value="browser key" placeholder="label">
       <button id="register">패스키 등록</button>
       <button id="authenticate">패스키 인증</button>
     </div>
@@ -148,21 +147,16 @@
       },
     });
     await call('POST', '/mfa/passkeys/registration', {
-      publicKey: {
-        label: $('label').value,
-        credential: {
-          id: credential.id,
-          rawId: toBase64Url(credential.rawId),
-          type: credential.type,
-          response: {
-            attestationObject: toBase64Url(credential.response.attestationObject),
-            clientDataJSON: toBase64Url(credential.response.clientDataJSON),
-            transports: credential.response.getTransports?.() ?? [],
-          },
-          clientExtensionResults: credential.getClientExtensionResults(),
-          authenticatorAttachment: credential.authenticatorAttachment,
-        },
+      id: credential.id,
+      rawId: toBase64Url(credential.rawId),
+      type: credential.type,
+      response: {
+        attestationObject: toBase64Url(credential.response.attestationObject),
+        clientDataJSON: toBase64Url(credential.response.clientDataJSON),
+        transports: credential.response.getTransports?.() ?? [],
       },
+      clientExtensionResults: credential.getClientExtensionResults(),
+      authenticatorAttachment: credential.authenticatorAttachment,
     });
     $('next-step').textContent = 'PASSKEY_AUTHENTICATION';
   });

@@ -27,7 +27,7 @@ class VirtualPasskey(origin: String) {
   private val platform = ClientPlatform(Origin(origin), WebAuthnAuthenticatorAdaptor(NoneAttestationAuthenticator()))
   private val jsonMapper = JsonMapper()
 
-  fun register(creationOptionsJson: String, label: String): String {
+  fun register(creationOptionsJson: String): String {
     val json = jsonMapper.readTree(creationOptionsJson)
     val options = PublicKeyCredentialCreationOptions(
       PublicKeyCredentialRpEntity(json["rp"]["id"].asString(), json["rp"]["name"].asString()),
@@ -48,21 +48,16 @@ class VirtualPasskey(origin: String) {
     val response = credential.response!!
     return jsonMapper.writeValueAsString(
       mapOf(
-        "publicKey" to mapOf(
-          "label" to label,
-          "credential" to mapOf(
-            "id" to credential.id,
-            "rawId" to encode(credential.rawId!!),
-            "type" to "public-key",
-            "response" to mapOf(
-              "attestationObject" to encode(response.attestationObject),
-              "clientDataJSON" to encode(response.clientDataJSON),
-              "transports" to listOf("internal"),
-            ),
-            "clientExtensionResults" to emptyMap<String, Any>(),
-            "authenticatorAttachment" to "platform",
-          ),
+        "id" to credential.id,
+        "rawId" to encode(credential.rawId!!),
+        "type" to "public-key",
+        "response" to mapOf(
+          "attestationObject" to encode(response.attestationObject),
+          "clientDataJSON" to encode(response.clientDataJSON),
+          "transports" to listOf("internal"),
         ),
+        "clientExtensionResults" to emptyMap<String, Any>(),
+        "authenticatorAttachment" to "platform",
       ),
     )
   }

@@ -4,10 +4,10 @@ import com.toy.springmfa.application.PasskeyService
 import org.springframework.http.HttpStatus
 import org.springframework.security.core.Authentication
 import org.springframework.security.web.webauthn.api.AuthenticatorAssertionResponse
+import org.springframework.security.web.webauthn.api.AuthenticatorAttestationResponse
 import org.springframework.security.web.webauthn.api.PublicKeyCredential
 import org.springframework.security.web.webauthn.api.PublicKeyCredentialCreationOptions
 import org.springframework.security.web.webauthn.api.PublicKeyCredentialRequestOptions
-import org.springframework.security.web.webauthn.management.RelyingPartyPublicKey
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
@@ -26,8 +26,10 @@ class PasskeyController(
 
   @PostMapping("/registration")
   @ResponseStatus(HttpStatus.CREATED)
-  fun register(authentication: Authentication, @RequestBody request: RegistrationRequest) =
-    passkeyService.register(authentication, request.publicKey)
+  fun register(
+    authentication: Authentication,
+    @RequestBody credential: PublicKeyCredential<AuthenticatorAttestationResponse>,
+  ) = passkeyService.register(authentication, credential)
 
   @PostMapping("/authentication/options")
   fun authenticationOptions(authentication: Authentication): PublicKeyCredentialRequestOptions =
@@ -38,6 +40,4 @@ class PasskeyController(
     authentication: Authentication,
     @RequestBody credential: PublicKeyCredential<AuthenticatorAssertionResponse>,
   ): TokenResponse = TokenResponse(passkeyService.authenticate(authentication, credential))
-
-  data class RegistrationRequest(val publicKey: RelyingPartyPublicKey)
 }

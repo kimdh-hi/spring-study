@@ -72,7 +72,6 @@ class JpaUserCredentialRepository(
         backupState = record.isBackupState,
         attestationObject = record.attestationObject?.bytes,
         attestationClientDataJson = record.attestationClientDataJSON?.bytes,
-        label = record.label,
         created = record.created,
         lastUsed = record.lastUsed,
       ),
@@ -96,7 +95,6 @@ class JpaUserCredentialRepository(
       .backupState(backupState)
       .attestationObject(attestationObject?.let { Bytes(it) })
       .attestationClientDataJSON(attestationClientDataJson?.let { Bytes(it) })
-      .label(label)
       .created(created)
       .lastUsed(lastUsed)
       .build()

@@ -6,6 +6,7 @@ import org.springframework.security.authentication.BadCredentialsException
 import org.springframework.security.core.Authentication
 import org.springframework.security.core.authority.FactorGrantedAuthority
 import org.springframework.security.web.webauthn.api.AuthenticatorAssertionResponse
+import org.springframework.security.web.webauthn.api.AuthenticatorAttestationResponse
 import org.springframework.security.web.webauthn.api.PublicKeyCredential
 import org.springframework.security.web.webauthn.api.PublicKeyCredentialCreationOptions
 import org.springframework.security.web.webauthn.api.PublicKeyCredentialRequestOptions
@@ -42,11 +43,11 @@ class PasskeyService(
       .also { publicKeyCredentialCreationOptionsRepository.save(authentication.name, it) }
   }
 
-  fun register(authentication: Authentication, publicKey: RelyingPartyPublicKey) {
+  fun register(authentication: Authentication, credential: PublicKeyCredential<AuthenticatorAttestationResponse>) {
     checkRegistrable(authentication)
     val options = publicKeyCredentialCreationOptionsRepository.getAndDelete(authentication.name)
       ?: throw BadCredentialsException("no pending registration")
-    webAuthnRelyingPartyOperations.registerCredential(ImmutableRelyingPartyRegistrationRequest(options, publicKey))
+    webAuthnRelyingPartyOperations.registerCredential(ImmutableRelyingPartyRegistrationRequest(options, RelyingPartyPublicKey(credential, "")))
   }
 
   fun authenticationOptions(authentication: Authentication): PublicKeyCredentialRequestOptions =

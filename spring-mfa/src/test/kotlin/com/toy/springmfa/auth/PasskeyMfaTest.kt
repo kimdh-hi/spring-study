@@ -123,7 +123,7 @@ class PasskeyMfaTest : IntegrationTestSupport() {
   private fun registerPasskey(token: String) {
     val options = post("/mfa/passkeys/registration/options", token)
       .andExpect { status { isOk() } }.andReturn().response.contentAsString
-    post("/mfa/passkeys/registration", token, passkey.register(options, "test key"))
+    post("/mfa/passkeys/registration", token, passkey.register(options))
       .andExpect { status { isCreated() } }
   }
 

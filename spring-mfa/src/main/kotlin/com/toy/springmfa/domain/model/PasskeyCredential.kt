@@ -42,9 +42,6 @@ class PasskeyCredential(
   @Column(nullable = true)
   val attestationClientDataJson: ByteArray?,
 
-  @Column(nullable = false, length = 255)
-  val label: String,
-
   @Column(nullable = false)
   val created: Instant,
 
