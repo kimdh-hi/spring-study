@@ -1,12 +1,13 @@
+server:
+  port: 8080
+
 spring:
   application:
     name: redis-streams
+  threads:
+    virtual:
+      enabled: true
   data:
     redis:
       host: localhost
       port: 6379
-  datasource:
-    url: jdbc:h2:mem:test
-  jpa:
-    hibernate:
-      ddl-auto: create-drop

@@ -1,0 +1,17 @@
+###
+POST http://localhost:8080/mails
+Content-Type: application/json
+
+{"email": "user@example.com", "subject": "hello"}
+
+###
+POST http://localhost:8080/pushes
+Content-Type: application/json
+
+{"deviceToken": "token", "title": "hello"}
+
+### handler failure
+POST http://localhost:8080/mails
+Content-Type: application/json
+
+{"email": "", "subject": "hello"}

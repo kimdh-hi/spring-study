@@ -1,4 +1,4 @@
-package com.study.redisstreams
+package com.toy.redisstreams
 
 import org.springframework.boot.autoconfigure.SpringBootApplication
 import org.springframework.boot.runApplication
