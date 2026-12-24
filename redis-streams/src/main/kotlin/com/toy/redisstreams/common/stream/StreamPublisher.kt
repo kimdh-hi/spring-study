@@ -11,6 +11,7 @@ import tools.jackson.databind.json.JsonMapper
 class StreamPublisher(
   private val stringRedisTemplate: StringRedisTemplate,
   private val jsonMapper: JsonMapper,
+  private val streamMetrics: StreamMetrics,
 ) {
 
   fun publish(message: StreamMessage) {
@@ -19,6 +20,7 @@ class StreamPublisher(
       .withStreamKey(message.streamType.key)
     stringRedisTemplate.opsForStream<String, String>()
       .add(record, XAddOptions.trim(TrimOptions.maxLen(50_000).approximate()))
+    streamMetrics.record(message.streamType, StreamOutcome.PUBLISHED)
   }
 
   companion object {

@@ -15,3 +15,6 @@ POST http://localhost:8080/mails
 Content-Type: application/json
 
 {"email": "", "subject": "hello"}
+
+###
+GET http://localhost:8080/actuator/metrics/stream.messages

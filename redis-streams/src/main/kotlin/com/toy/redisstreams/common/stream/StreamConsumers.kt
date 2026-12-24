@@ -20,6 +20,7 @@ class StreamConsumers(
   private val streamMessageListenerContainer: StreamMessageListenerContainer<String, MapRecord<String, String, String>>,
   stringRedisTemplate: StringRedisTemplate,
   private val jsonMapper: JsonMapper,
+  private val streamMetrics: StreamMetrics,
 ) {
 
   private val logger = LoggerFactory.getLogger(javaClass)
@@ -77,20 +78,25 @@ class StreamConsumers(
   }
 
   private fun <T : StreamMessage> process(handler: StreamHandler<T>, record: MapRecord<String, String, String>) {
-    if (isExpired(handler, record)) {
+    val outcome = if (isExpired(handler, record)) {
       logger.warn("stream {} message {} expired", handler.streamType.key, record.id)
+      StreamOutcome.EXPIRED
     } else {
       handle(handler, record)
     }
     streamOperations.delete(handler.streamType.key, record.id)
+    streamMetrics.record(handler.streamType, outcome)
   }
 
-  private fun <T : StreamMessage> handle(handler: StreamHandler<T>, record: MapRecord<String, String, String>) {
-    try {
-      handler.handle(jsonMapper.readValue(record.value[StreamPublisher.PAYLOAD_FIELD], handler.messageType.java))
-    } catch (exception: Exception) {
-      logger.warn("stream {} message {} failed, cause={}", handler.streamType.key, record.id, exception.toString())
-    }
+  private fun <T : StreamMessage> handle(
+    handler: StreamHandler<T>,
+    record: MapRecord<String, String, String>,
+  ): StreamOutcome = try {
+    handler.handle(jsonMapper.readValue(record.value[StreamPublisher.PAYLOAD_FIELD], handler.messageType.java))
+    StreamOutcome.HANDLED
+  } catch (exception: Exception) {
+    logger.warn("stream {} message {} failed, cause={}", handler.streamType.key, record.id, exception.toString())
+    StreamOutcome.FAILED
   }
 
   private fun isExpired(handler: StreamHandler<*>, record: MapRecord<String, String, String>): Boolean =

@@ -1,6 +1,7 @@
 package com.toy.redisstreams.common.stream
 
 import com.toy.redisstreams.support.RedisContainerConfig
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry
 import java.time.Duration
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
@@ -32,7 +33,9 @@ class StreamConsumersTest {
 
   private val stream = StreamType.MAIL_SEND.key
   private val jsonMapper = jacksonMapperBuilder().build()
-  private val streamPublisher by lazy { StreamPublisher(stringRedisTemplate, jsonMapper) }
+  private val meterRegistry = SimpleMeterRegistry()
+  private val streamMetrics = StreamMetrics(meterRegistry)
+  private val streamPublisher by lazy { StreamPublisher(stringRedisTemplate, jsonMapper, streamMetrics) }
   private val handledMessages = CopyOnWriteArrayList<TestMessage>()
   private val closeActions = mutableListOf<() -> Unit>()
 
@@ -54,6 +57,7 @@ class StreamConsumersTest {
 
     await().until { handledMessages.size == 2 && length() == 0L }
     assertEquals(setOf(TestMessage("before"), TestMessage("after")), handledMessages.toSet())
+    await().until { count(StreamOutcome.PUBLISHED) == 2.0 && count(StreamOutcome.HANDLED) == 2.0 }
     assertEquals(0L, pendingCount())
   }
 
@@ -76,6 +80,8 @@ class StreamConsumersTest {
     Thread.sleep(2_500)
     assertEquals(1, brokenAttempts.get())
     assertEquals(listOf(TestMessage("ok")), handledMessages.toList())
+    assertEquals(2.0, count(StreamOutcome.FAILED))
+    assertEquals(1.0, count(StreamOutcome.HANDLED))
     assertEquals(0L, length())
     assertEquals(0L, pendingCount())
   }
@@ -92,6 +98,7 @@ class StreamConsumersTest {
 
     await().until { handledMessages.size == 1 && length() == 0L }
     assertEquals(listOf(TestMessage("fresh")), handledMessages.toList())
+    await().until { count(StreamOutcome.EXPIRED) == 1.0 && count(StreamOutcome.HANDLED) == 1.0 }
   }
 
   @Test
@@ -171,6 +178,7 @@ class StreamConsumersTest {
       streamMessageListenerContainer,
       stringRedisTemplate,
       jsonMapper,
+      streamMetrics,
     )
     closeActions += {
       streamMessageListenerContainer.stop()
@@ -184,6 +192,9 @@ class StreamConsumersTest {
 
   private fun pendingCount(): Long =
     stringRedisTemplate.opsForStream<String, String>().pending(stream, StreamConsumers.GROUP)?.totalPendingMessages ?: 0
+
+  private fun count(outcome: StreamOutcome): Double =
+    meterRegistry.counter("stream.messages", "stream", stream, "outcome", outcome.tag).count()
 
   data class TestMessage(val label: String) : StreamMessage {
     override val streamType: StreamType get() = StreamType.MAIL_SEND

@@ -23,6 +23,7 @@ StreamConsumers --핸들러별 가상 스레드--> StreamHandler.handle --성공
 | `StreamConfig` | 폴링 컨테이너 빈 등록 |
 | `StreamConsumers` | 소비 그룹 생성, 핸들러별 구독, 만료 판정, 종료 대기 |
 | `StreamHandler` | 메시지 타입별 처리 로직, `concurrency`와 `maxAge` 정의 |
+| `StreamMetrics` | `stream.messages` 카운터, `outcome` 태그로 결과 구분 |
 
 - `NOACK` 읽기로 PEL 미사용
 - `concurrency` 초과 시 폴링 스레드 대기로 다음 읽기 지연
