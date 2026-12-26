@@ -4,6 +4,7 @@ import jakarta.annotation.PreDestroy
 import java.time.Duration
 import org.slf4j.LoggerFactory
 import org.springframework.core.task.SimpleAsyncTaskExecutor
+import org.springframework.data.redis.connection.RedisStreamCommands.XDelOptions
 import org.springframework.data.redis.connection.stream.Consumer
 import org.springframework.data.redis.connection.stream.MapRecord
 import org.springframework.data.redis.connection.stream.ReadOffset
@@ -51,7 +52,7 @@ class StreamConsumers(
     val streamReadRequest = StreamReadRequest
       .builder(StreamOffset.create(handler.streamType.key, ReadOffset.lastConsumed()))
       .consumer(Consumer.from(GROUP, "worker"))
-      .autoAcknowledge(true)
+      .autoAcknowledge(false) // true: NOACK(PEL 저장X), false: PEL 등록 후 직접 ACK 필요(XACKDEL은 PEL에 있는 메시지만 삭제)
       .cancelOnError { false }
       .errorHandler { recoverAfterPollFailure(handler.streamType, it) }
       .build()
@@ -84,7 +85,9 @@ class StreamConsumers(
     } else {
       handle(handler, record)
     }
-    streamOperations.delete(handler.streamType.key, record.id)
+    
+    // XACKDEL: PEL 제거(XACK)와 stream 엔트리 삭제(XDEL)를 원자적으로 처리
+    streamOperations.acknowledgeAndDelete(handler.streamType.key, GROUP, XDelOptions.defaults(), record.id)
     streamMetrics.record(handler.streamType, outcome)
   }
 

@@ -161,10 +161,13 @@ class StreamConsumersTest {
     }
     streamPublisher.publish(TestMessage("slow"))
     assertTrue(started.await(10, TimeUnit.SECONDS))
+    assertEquals(1L, pendingCount())
 
     close()
 
     assertEquals(listOf(TestMessage("slow")), handledMessages.toList())
+    assertEquals(0L, length())
+    assertEquals(0L, pendingCount())
   }
 
   private fun startConsumers(
